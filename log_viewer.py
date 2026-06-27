@@ -54,7 +54,7 @@ def parse_json(line: str) -> dict | None:
     try:
         d = json.loads(line)
         if "src" in d and "host" in d:
-            d.setdefault("proto",    d.pop("proto", ""))
+            d.setdefault("proto",    "")
             d.setdefault("method",   "")
             d.setdefault("category", "uncategorized")
             d.setdefault("uri",      "")

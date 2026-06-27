@@ -16,11 +16,11 @@ Type=simple
 EnvironmentFile=-/etc/nettap/nettap.env
 
 ExecStart=/usr/bin/python3 /opt/nettap/nettap.py \
-    --iface   ${NETTAP_IFACE:-eth0}            \
-    --log-file  ${NETTAP_LOG_FILE:-/var/log/nettap/traffic.log} \
-    --log-level ${NETTAP_LOG_LEVEL:-INFO}      \
-    --log-format ${NETTAP_LOG_FORMAT:-text}    \
-    --workers ${NETTAP_WORKERS:-4}
+    --iface      ${NETTAP_IFACE}      \
+    --log-file   ${NETTAP_LOG_FILE}   \
+    --log-level  ${NETTAP_LOG_LEVEL}  \
+    --log-format ${NETTAP_LOG_FORMAT} \
+    --workers    ${NETTAP_WORKERS}
 
 Restart=on-failure
 RestartSec=5

@@ -43,6 +43,10 @@ ETH_P_8021Q = 0x8100   # VLAN tag
 IP_PROTO_TCP = 6
 IP_PROTO_UDP = 17
 
+# Linux socket constants not always exported by Python's socket module
+SOL_PACKET           = 263   # from <sys/socket.h>
+PACKET_ADD_MEMBERSHIP = 1    # from <netpacket/packet.h>
+
 HTTP_METHODS = {b'GET', b'POST', b'PUT', b'DELETE', b'HEAD',
                 b'OPTIONS', b'PATCH', b'TRACE', b'CONNECT'}
 
@@ -115,7 +119,9 @@ def categorise(host: str) -> str:
 # ─────────────────────────────────────────────────────────────────────────────
 def setup_logger(log_file: str, level: str = "INFO",
                  fmt: str = "text") -> logging.Logger:
-    os.makedirs(os.path.dirname(log_file), exist_ok=True)
+    log_dir = os.path.dirname(log_file)
+    if log_dir:
+        os.makedirs(log_dir, exist_ok=True)
     logger = logging.getLogger("nettap")
     logger.setLevel(getattr(logging, level.upper(), logging.INFO))
 
@@ -137,7 +143,7 @@ def setup_logger(log_file: str, level: str = "INFO",
 # ─────────────────────────────────────────────────────────────────────────────
 
 def parse_ethernet(frame: bytes) -> Optional[Tuple]:
-    """Return (src_mac, dst_mac, eth_type, payload) — handles VLAN 802.1Q."""
+    """Return (src_mac, eth_type, payload) — handles VLAN 802.1Q."""
     if len(frame) < 14:
         return None
     eth_type = struct.unpack_from("!H", frame, 12)[0]
@@ -579,12 +585,12 @@ class NetTap:
         self._sock.bind((self._iface, 0))
         # Enable promiscuous mode via PACKET_MR_PROMISC
         mreq = struct.pack("iHH8s",
-                           self._sock.fileno(),
+                           socket.if_nametoindex(self._iface),
                            1,  # PACKET_MR_PROMISC
                            0, b"\x00" * 8)
         try:
-            self._sock.setsockopt(socket.SOL_PACKET,
-                                  socket.PACKET_ADD_MEMBERSHIP, mreq)
+            self._sock.setsockopt(SOL_PACKET,
+                                  PACKET_ADD_MEMBERSHIP, mreq)
         except OSError:
             pass   # Already promisc or kernel version difference — not fatal
 
@@ -641,7 +647,10 @@ class NetTap:
         while self._running:
             time.sleep(self._stats_interval)
             if self._running:
-                self._logger.dump_stats()
+                try:
+                    self._logger.dump_stats()
+                except Exception:
+                    pass
 
 
 # ─────────────────────────────────────────────────────────────────────────────
