@@ -1,0 +1,41 @@
+[Unit]
+Description=NetTap — Passive Network Traffic Tap Logger
+Documentation=file:///opt/nettap/README.md
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+# ── Identity ──────────────────────────────────────────────────────────────────
+# Runs as root because AF_PACKET raw sockets require CAP_NET_RAW.
+# Alternatively grant only CAP_NET_RAW to a dedicated user — see README.
+User=root
+Group=root
+
+# ── Execution ─────────────────────────────────────────────────────────────────
+Type=simple
+EnvironmentFile=-/etc/nettap/nettap.env
+
+ExecStart=/usr/bin/python3 /opt/nettap/nettap.py \
+    --iface   ${NETTAP_IFACE:-eth0}            \
+    --log-file  ${NETTAP_LOG_FILE:-/var/log/nettap/traffic.log} \
+    --log-level ${NETTAP_LOG_LEVEL:-INFO}      \
+    --log-format ${NETTAP_LOG_FORMAT:-text}    \
+    --workers ${NETTAP_WORKERS:-4}
+
+Restart=on-failure
+RestartSec=5
+StartLimitIntervalSec=60
+StartLimitBurst=5
+
+# ── Limits ────────────────────────────────────────────────────────────────────
+# 400 students generating concurrent traffic — give it room
+LimitNOFILE=65536
+LimitNPROC=512
+
+# ── Logging ───────────────────────────────────────────────────────────────────
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=nettap
+
+[Install]
+WantedBy=multi-user.target
