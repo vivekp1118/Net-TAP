@@ -218,9 +218,4 @@ sudo tail -f /var/log/nettap/traffic.log
 
 ---
 
-## Performance notes for 400 clients
 
-- Raw AF_PACKET socket on Linux handles >100k pps easily on any modern NIC.
-- Default 4 worker threads is fine for exam browsing traffic (~2–5 Mbps aggregate).
-- Queue size 20,000 packets prevents RAM spikes; drops are counted and logged.
-- Each log line is ~150 bytes; 400 students × 1 req/sec × 3 hrs ≈ 6.5 MB log.
